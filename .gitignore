@@ -49,3 +49,5 @@ uploads/
 temp/
 *.pdf
 *.docx
+
+aws/
