@@ -1,0 +1,53 @@
+{
+  "nav": {
+    "dashboard": "Dashboard",
+    "my_decks": "My Decks",
+    "create": "Create",
+    "library": "Library",
+    "kazakh_hub": "Kazakh Hub",
+    "kids_mode": "Kids Mode",
+    "profile": "Profile",
+    "logout": "Log Out"
+  },
+  "dashboard": {
+    "welcome": "Welcome back",
+    "streak": "day streak",
+    "xp": "Experience XP",
+    "level": "Level",
+    "due_today": "Cards due today",
+    "cards_count": "cards",
+    "quick_actions": "Quick Actions",
+    "action_manual": "Manual Deck",
+    "action_pdf": "Upload PDF / Word",
+    "action_ai": "AI Generation",
+    "recent_decks": "Recent Decks"
+  },
+  "study": {
+    "again": "Again (1)",
+    "hard": "Hard (2)",
+    "good": "Good (3)",
+    "easy": "Easy (4)",
+    "flip_hint": "Click or tap card to flip",
+    "completed": "Great job! All cards reviewed for today! 🎉",
+    "cards_reviewed": "Cards Reviewed",
+    "accuracy": "Accuracy",
+    "back_to_decks": "Back to Decks"
+  },
+  "create": {
+    "title": "Create New Deck",
+    "upload_title": "AI Flashcard Generator from Documents",
+    "drag_drop": "Drag & drop your PDF or Word document here",
+    "or_browse": "or browse from device",
+    "generating": "Gemini AI is analyzing document and extracting concepts...",
+    "generate_btn": "Generate Flashcards",
+    "save_deck": "Save Deck"
+  },
+  "kids": {
+    "title": "Kids Learning Adventure 🐆",
+    "subtitle": "Learn Kazakh & English with games and fun!",
+    "irbis_greeting": "Hi little friend! I'm Irbis the snow leopard. Let's learn together!",
+    "game_memory": "Memory Match",
+    "game_speed": "Speed Round",
+    "journey_map": "Journey Across Kazakhstan 🏔️"
+  }
+}
