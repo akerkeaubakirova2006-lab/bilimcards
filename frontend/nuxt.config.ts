@@ -24,7 +24,7 @@ export default defineNuxtConfig({
       { code: 'en', name: 'English', file: 'en.json' }
     ],
     lazy: true,
-    langDir: '../i18n',
+    langDir: 'i18n',
     defaultLocale: 'ru',
     strategy: 'prefix_except_default'
   },
