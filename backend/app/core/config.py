@@ -12,6 +12,8 @@ class Settings(BaseSettings):
 
     # ── App ──────────────────────────────────────────────
     APP_NAME: str = "BilimCards API"
+    PROJECT_NAME: str = "BilimCards API"
+    API_V1_STR: str = "/api/v1"
     APP_VERSION: str = "0.1.0"
     DEBUG: bool = False
 
@@ -20,8 +22,10 @@ class Settings(BaseSettings):
 
     # ── Auth / JWT ───────────────────────────────────────
     JWT_SECRET: str = "change-me-in-production"
+    JWT_SECRET_KEY: str = "change-me-in-production"
     JWT_ALGORITHM: str = "HS256"
     JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24  # 1 day
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24
 
     # ── Gemini AI ────────────────────────────────────────
     GEMINI_API_KEY: str = ""
