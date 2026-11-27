@@ -12,6 +12,8 @@ class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
 
+Token = TokenResponse
+
 
 class LoginRequest(BaseModel):
     email: str
