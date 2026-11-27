@@ -17,6 +17,8 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
 def hash_password(password: str) -> str:
     return pwd_context.hash(password)
 
+get_password_hash = hash_password
+
 
 def verify_password(plain: str, hashed: str) -> bool:
     return pwd_context.verify(plain, hashed)
@@ -24,18 +26,25 @@ def verify_password(plain: str, hashed: str) -> bool:
 
 # ── JWT helpers ──────────────────────────────────────────
 def create_access_token(
-    subject: str,
+    subject: str = None,
+    data: dict | None = None,
     extra_claims: dict | None = None,
     expires_delta: timedelta | None = None,
 ) -> str:
+    sub = subject
+    if data and "sub" in data:
+        sub = str(data["sub"])
+
+    expire_minutes = getattr(settings, "JWT_ACCESS_TOKEN_EXPIRE_MINUTES", getattr(settings, "ACCESS_TOKEN_EXPIRE_MINUTES", 1440))
     expire = datetime.now(timezone.utc) + (
         expires_delta
-        or timedelta(minutes=settings.JWT_ACCESS_TOKEN_EXPIRE_MINUTES)
+        or timedelta(minutes=expire_minutes)
     )
-    payload = {"sub": subject, "exp": expire}
+    payload = {"sub": str(sub), "exp": expire}
     if extra_claims:
         payload.update(extra_claims)
-    return jwt.encode(payload, settings.JWT_SECRET, algorithm=settings.JWT_ALGORITHM)
+    secret_key = getattr(settings, "JWT_SECRET_KEY", getattr(settings, "JWT_SECRET", "super-secret"))
+    return jwt.encode(payload, secret_key, algorithm=settings.JWT_ALGORITHM)
 
 
 def decode_access_token(token: str) -> dict:
