@@ -43,8 +43,16 @@ const startGeneration = async () => {
   }
 }
 
+const { isAuthenticated } = useAuth()
+
 const saveGeneratedDeck = async () => {
   if (!generatedDeck.value) return
+  if (!isAuthenticated.value) {
+    if (confirm('Для сохранения колоды в ваш профиль необходимо войти в аккаунт. Перейти на страницу входа?')) {
+      navigateTo('/auth/login')
+    }
+    return
+  }
   isSaving.value = true
   try {
     const deck = await createDeck({

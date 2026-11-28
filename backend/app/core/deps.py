@@ -10,29 +10,36 @@ from app.core.database import get_db
 from app.models.user import User
 from app.schemas.token import TokenPayload
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.API_V1_STR}/auth/login")
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.API_V1_STR}/auth/login", auto_error=False)
+
+async def get_optional_current_user(
+    db: AsyncSession = Depends(get_db),
+    token: str | None = Depends(oauth2_scheme)
+) -> User | None:
+    if not token:
+        return None
+    try:
+        secret_key = getattr(settings, "JWT_SECRET_KEY", getattr(settings, "JWT_SECRET", "super-secret"))
+        payload = jwt.decode(token, secret_key, algorithms=[settings.JWT_ALGORITHM])
+        user_id: str = payload.get("sub")
+        if user_id is None:
+            return None
+        token_data = TokenPayload(sub=user_id)
+        query = select(User).where(User.id == token_data.sub)
+        result = await db.execute(query)
+        return result.scalars().first()
+    except Exception:
+        return None
 
 async def get_current_user(
     db: AsyncSession = Depends(get_db),
-    token: str = Depends(oauth2_scheme)
+    token: str | None = Depends(oauth2_scheme)
 ) -> User:
-    credentials_exception = HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Could not validate credentials",
-        headers={"WWW-Authenticate": "Bearer"},
-    )
-    try:
-        payload = jwt.decode(token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM])
-        user_id: str = payload.get("sub")
-        if user_id is None:
-            raise credentials_exception
-        token_data = TokenPayload(sub=user_id)
-    except JWTError:
-        raise credentials_exception
-
-    query = select(User).where(User.id == token_data.sub)
-    result = await db.execute(query)
-    user = result.scalars().first()
-    if user is None:
-        raise credentials_exception
+    user = await get_optional_current_user(db=db, token=token)
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Could not validate credentials",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     return user

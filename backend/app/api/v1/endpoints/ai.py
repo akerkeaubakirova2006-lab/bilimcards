@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status
-from app.core.deps import get_current_user
+from app.core.deps import get_optional_current_user
 from app.models.user import User
 from app.schemas.ai import (
     DeckGenerationResponse,
@@ -15,7 +15,7 @@ router = APIRouter()
 @router.post("/generate-cards", response_model=DeckGenerationResponse)
 async def generate_cards_from_text(
     req: TextGenerationRequest,
-    current_user: User = Depends(get_current_user)
+    current_user: User | None = Depends(get_optional_current_user)
 ):
     try:
         deck_data = await gemini_service.generate_cards_from_text(

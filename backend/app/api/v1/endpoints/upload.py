@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
-from app.core.deps import get_current_user
+from app.core.deps import get_optional_current_user
 from app.models.user import User
 from app.schemas.ai import DeckGenerationResponse
 from app.services.document_service import document_service
@@ -14,7 +14,7 @@ async def upload_document_and_generate(
     language: str = Form("ru"),
     card_count: int = Form(10),
     target_audience: str = Form("student"),
-    current_user: User = Depends(get_current_user)
+    current_user: User | None = Depends(get_optional_current_user)
 ):
     try:
         content = await file.read()
