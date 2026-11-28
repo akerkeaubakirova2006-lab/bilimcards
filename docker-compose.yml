@@ -67,7 +67,7 @@ services:
       - "80:3000"
       - "3000:3000"
     environment:
-      NUXT_PUBLIC_API_BASE: http://localhost:8000/api/v1
+      NUXT_PUBLIC_API_BASE: http://16.179.154.125:8000/api/v1
     depends_on:
       - backend
 
