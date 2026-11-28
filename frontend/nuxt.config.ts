@@ -12,8 +12,13 @@ export default defineNuxtConfig({
   ],
 
   runtimeConfig: {
+    // Server-side only (SSR within Docker uses internal network)
+    apiBaseInternal: process.env.NUXT_API_BASE_INTERNAL || 'http://backend:8000/api/v1',
     public: {
-      apiBase: process.env.NUXT_PUBLIC_API_BASE || 'http://localhost:8000/api/v1'
+      // This is exposed to both server and client
+      // Server: http://backend:8000/api/v1 (Docker network)
+      // Client: will be overridden in useApi.ts to /api/v1 (relative, through Nginx)
+      apiBase: process.env.NUXT_PUBLIC_API_BASE || 'http://backend:8000/api/v1'
     }
   },
 
