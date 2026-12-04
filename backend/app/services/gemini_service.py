@@ -196,7 +196,7 @@ Return a valid JSON object matching the schema, with:
                     raw_text = await asyncio.to_thread(self._generate_sync, model_name, prompt, gen_config)
                     data = json.loads(raw_text)
                     payload = GeminiDeckPayload(**data)
-                    if payload.cards:
+                    if len(payload.cards) == card_count and len({c.front.strip().casefold() for c in payload.cards}) == card_count and all(c.front.strip() and c.back.strip() for c in payload.cards):
                         return DeckGenerationResponse(
                             title=payload.title or source_title or "Учебный набор карточек",
                             description=payload.description,
@@ -206,13 +206,7 @@ Return a valid JSON object matching the schema, with:
                 except Exception as e:
                     logger.warning(f"Gemini model {model_name} failed: {e}")
 
-        return self._fallback_extract_cards(
-            text=text,
-            card_count=card_count,
-            language=language,
-            target_audience=target_audience,
-            source_title=source_title,
-        )
+        raise RuntimeError('Gemini недоступен: проверьте API-ключ, модель и квоту.')
 
     async def translate_card(
         self,
