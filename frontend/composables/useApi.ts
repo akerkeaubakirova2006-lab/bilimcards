@@ -12,13 +12,20 @@ const createUuid = (): string => {
 export const useApi = () => {
   const config = useRuntimeConfig()
   const token = useCookie<string | null>('bilimcards_token', { default: () => null })
-  const guestId = useCookie<string>('bilimcards_guest_id', {
-    default: () => createUuid(),
+  const guestCookie = useCookie<string | null>('bilimcards_guest_id', {
+    default: () => null,
     maxAge: 60 * 60 * 24 * 365
   })
 
-  if (!guestId.value) {
-    guestId.value = createUuid()
+  const guestId = useState<string>('bilimcards_guest_id_state', () => {
+    if (guestCookie.value) return guestCookie.value
+    const id = createUuid()
+    guestCookie.value = id
+    return id
+  })
+
+  if (!guestCookie.value && guestId.value) {
+    guestCookie.value = guestId.value
   }
 
   /**
