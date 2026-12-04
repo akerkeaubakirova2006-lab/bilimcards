@@ -134,6 +134,10 @@ async def review_card(
     if not card:
         raise HTTPException(status_code=404, detail="Card not found")
 
+    deck = await db.get(Deck, card.deck_id)
+    if not deck or (deck.user_id != current_user.id and not deck.is_public):
+        raise HTTPException(status_code=403, detail="Access denied")
+
     last_review_res = await db.execute(
         select(ReviewLog)
         .where(ReviewLog.card_id == card.id, ReviewLog.user_id == current_user.id)
