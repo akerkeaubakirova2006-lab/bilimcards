@@ -1,11 +1,17 @@
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
-from app.core.deps import get_optional_current_user
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.database import get_db
+from app.core.deps import get_workspace_user
+from app.models.card import Card
+from app.models.deck import Audience, Deck, SourceType
 from app.models.user import User
 from app.schemas.ai import DeckGenerationResponse
 from app.services.document_service import document_service
 from app.services.gemini_service import gemini_service
 
 router = APIRouter()
+
 
 @router.post("/document", response_model=DeckGenerationResponse)
 async def upload_document_and_generate(
@@ -14,36 +20,86 @@ async def upload_document_and_generate(
     language: str = Form("ru"),
     card_count: int = Form(10),
     target_audience: str = Form("student"),
-    current_user: User | None = Depends(get_optional_current_user)
+    save_to_db: bool = Form(True),
+    current_user: User = Depends(get_workspace_user),
+    db: AsyncSession = Depends(get_db),
 ):
     try:
         content = await file.read()
-        extracted_text = document_service.extract_text(file.filename, content)
+        if not content:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Загруженный файл пуст.",
+            )
+
+        extracted_text = document_service.extract_text(file.filename or "document.txt", content)
         if not extracted_text or len(extracted_text.strip()) < 20:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Could not extract readable text from document. Ensure file is not scanned image or empty."
+                detail="Не удалось извлечь текст из документа. Убедитесь, что файл не является отсканированным изображением и не пуст.",
             )
 
-        # Generate flashcards via Gemini
+        base_title = (file.filename or "Конспект").rsplit(".", 1)[0].replace("_", " ").strip()
         generated_deck = await gemini_service.generate_cards_from_text(
             text=extracted_text,
             mode=mode,
             language=language,
-            card_count=card_count,
-            target_audience=target_audience
+            card_count=max(3, min(30, card_count)),
+            target_audience=target_audience,
+            source_title=f"Конспект: {base_title}",
         )
 
-        if not generated_deck.title or generated_deck.title == "Обучающий набор (Fallback)":
-            base_title = file.filename.rsplit(".", 1)[0]
+        if not generated_deck.title:
             generated_deck.title = f"Конспект: {base_title}"
+
+        if save_to_db and generated_deck.cards:
+            ext = (file.filename or "").lower().rsplit(".", 1)[-1]
+            src_type = SourceType.pdf if ext == "pdf" else (SourceType.docx if ext in ("docx", "doc") else SourceType.ai)
+            aud_enum = Audience.kids if target_audience == "kids" else Audience.student
+
+            deck = Deck(
+                user_id=current_user.id,
+                title=generated_deck.title[:256],
+                description=generated_deck.description,
+                source_type=src_type,
+                language=language[:10] or "ru",
+                difficulty=2,
+                audience=aud_enum,
+                is_public=False,
+                card_count=len(generated_deck.cards),
+            )
+            db.add(deck)
+            await db.flush()
+
+            for idx, c in enumerate(generated_deck.cards):
+                extra = {}
+                if c.example:
+                    extra["example"] = c.example
+                if c.explanation:
+                    extra["explanation"] = c.explanation
+                db.add(
+                    Card(
+                        deck_id=deck.id,
+                        front=c.front,
+                        back=c.back,
+                        hint=c.hint,
+                        extra_fields=extra or None,
+                        position=idx,
+                    )
+                )
+
+            await db.commit()
+            generated_deck.deck_id = deck.id
+            generated_deck.saved = True
 
         return generated_deck
 
+    except HTTPException:
+        raise
     except ValueError as ve:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(ve))
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to process document: {str(e)}"
+            detail=f"Ошибка обработки документа: {str(e)}",
         )

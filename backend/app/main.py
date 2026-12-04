@@ -2,17 +2,20 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
-from app.core.database import engine, Base
+from app.core.database import engine, Base, async_session_factory
 from app.api.v1.api import api_router
+from app.services.seed_service import ensure_public_library
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup: create tables if they do not exist
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+    async with async_session_factory() as db:
+        await ensure_public_library(db)
     yield
-    # Shutdown
     await engine.dispose()
+
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -20,21 +23,12 @@ app = FastAPI(
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
-    description="BilimCards API — AI-Powered Educational Flashcard Platform with Gemini AI, Kazakh/English language study, and FSRS spaced repetition."
+    description="BilimCards API — AI-Powered Educational Flashcard Platform with Gemini AI, Kazakh/English language study, and FSRS spaced repetition.",
 )
 
-# CORS setup for Nuxt frontend
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-        "https://localhost:3000",
-        "http://16.179.154.125",
-        "http://16.179.154.125:3000",
-        "http://16.179.154.125:80",
-        "*"
-    ],
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -42,13 +36,16 @@ app.add_middleware(
 
 app.include_router(api_router, prefix=settings.API_V1_STR)
 
+
 @app.get("/health", tags=["Health"])
+@app.get(f"{settings.API_V1_STR}/health", tags=["Health"])
 async def health_check():
     return {
         "status": "healthy",
         "project": settings.PROJECT_NAME,
-        "version": "1.0.0"
+        "version": "1.0.0",
     }
+
 
 @app.get("/", tags=["Root"])
 async def root():

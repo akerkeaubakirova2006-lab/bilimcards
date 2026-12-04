@@ -1,3 +1,12 @@
+export interface StudyStats {
+  total_cards_studied: number
+  cards_due_today: number
+  current_streak: number
+  xp: number
+  level: number
+  retention_rate: number
+}
+
 export const useStudy = () => {
   const { fetchWithAuth } = useApi()
 
@@ -18,30 +27,38 @@ export const useStudy = () => {
     })
   }
 
-  const getStats = async () => {
+  const getDueCards = async () => {
+    return await fetchWithAuth<any[]>('/study/due')
+  }
+
+  const getDeckDueCards = async (deckId: string) => {
+    return await fetchWithAuth<any[]>(`/study/due-cards/${deckId}`)
+  }
+
+  const getStats = async (): Promise<StudyStats | null> => {
     try {
-      return await fetchWithAuth<{
-        total_cards_studied: number
-        cards_due_today: number
-        current_streak: number
-        xp: number
-        level: number
-        retention_rate: number
-      }>('/study/stats')
+      return await fetchWithAuth<StudyStats>('/study/stats')
     } catch {
-      return {
-        total_cards_studied: 42,
-        cards_due_today: 12,
-        current_streak: 5,
-        xp: 180,
-        level: 2,
-        retention_rate: 0.91
-      }
+      return null
+    }
+  }
+
+  const awardKidsXP = async (xp: number, city: string) => {
+    try {
+      return await fetchWithAuth<{ xp: number; level: number; gained: number }>('/study/kids-reward', {
+        method: 'POST',
+        body: { xp, city }
+      })
+    } catch {
+      return null
     }
   }
 
   return {
     submitReview,
-    getStats
+    getDueCards,
+    getDeckDueCards,
+    getStats,
+    awardKidsXP
   }
 }

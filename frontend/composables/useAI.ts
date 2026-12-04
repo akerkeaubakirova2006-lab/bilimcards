@@ -7,6 +7,8 @@ export interface GeneratedCard {
 }
 
 export interface DeckGenerationResponse {
+  deck_id?: string
+  saved?: boolean
   title: string
   description: string
   target_audience: string
@@ -18,14 +20,19 @@ export const useAI = () => {
 
   const generateFromText = async (payload: {
     text: string
+    title?: string
     mode?: string
     language?: string
     card_count?: number
     target_audience?: string
+    save_to_db?: boolean
   }): Promise<DeckGenerationResponse> => {
     return await fetchWithAuth<DeckGenerationResponse>('/ai/generate-cards', {
       method: 'POST',
-      body: payload
+      body: {
+        save_to_db: true,
+        ...payload
+      }
     })
   }
 
@@ -34,6 +41,7 @@ export const useAI = () => {
     language?: string
     card_count?: number
     target_audience?: string
+    save_to_db?: boolean
   }): Promise<DeckGenerationResponse> => {
     const formData = new FormData()
     formData.append('file', file)
@@ -41,6 +49,7 @@ export const useAI = () => {
     formData.append('language', options.language || 'ru')
     formData.append('card_count', String(options.card_count || 10))
     formData.append('target_audience', options.target_audience || 'student')
+    formData.append('save_to_db', String(options.save_to_db ?? true))
 
     return await fetchWithAuth<DeckGenerationResponse>('/upload/document', {
       method: 'POST',

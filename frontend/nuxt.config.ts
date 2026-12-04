@@ -1,7 +1,7 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   compatibilityDate: '2024-11-01',
-  devtools: { enabled: true },
+  devtools: { enabled: false },
 
   modules: [
     '@nuxt/ui',
@@ -12,13 +12,11 @@ export default defineNuxtConfig({
   ],
 
   runtimeConfig: {
-    // Server-side only (SSR within Docker uses internal network)
+    // Private server-only (SSR inside Docker)
     apiBaseInternal: process.env.NUXT_API_BASE_INTERNAL || 'http://backend:8000/api/v1',
     public: {
-      // This is exposed to both server and client
-      // Server: http://backend:8000/api/v1 (Docker network)
-      // Client: will be overridden in useApi.ts to /api/v1 (relative, through Nginx)
-      apiBase: process.env.NUXT_PUBLIC_API_BASE || 'http://backend:8000/api/v1'
+      // Public (browser) — always relative path proxied via Nginx on port 80
+      apiBase: process.env.NUXT_PUBLIC_API_BASE || '/api/v1'
     }
   },
 
