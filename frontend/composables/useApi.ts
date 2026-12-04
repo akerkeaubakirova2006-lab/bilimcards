@@ -37,11 +37,7 @@ export const useApi = () => {
     if (import.meta.server) {
       return (config.apiBaseInternal as string) || 'http://backend:8000/api/v1'
     }
-    const pub = (config.public?.apiBase as string) || '/api/v1'
-    if (pub.startsWith('http://backend') || pub.startsWith('http://localhost')) {
-      return '/api/v1'
-    }
-    return pub
+    return '/api/v1'
   }
 
   const fetchWithAuth = async <T>(url: string, options: any = {}): Promise<T> => {
@@ -55,7 +51,8 @@ export const useApi = () => {
     }
 
     const baseUrl = getBaseUrl()
-    const fullUrl = url.startsWith('http') ? url : `${baseUrl}${url}`
+    if (!url.startsWith('/') || url.startsWith('//')) throw new Error('Invalid API path')
+    const fullUrl = `${baseUrl}${url}`
 
     return await $fetch<T>(fullUrl, {
       ...options,
