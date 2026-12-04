@@ -14,6 +14,7 @@ const stats = ref({
 
 const myDecks = ref<any[]>([])
 const loading = ref(true)
+const loadError = ref('')
 
 onMounted(async () => {
   try {
@@ -23,6 +24,8 @@ onMounted(async () => {
     ])
     if (s) stats.value = s
     myDecks.value = decks || []
+  } catch (e: any) {
+    loadError.value = e?.data?.detail || 'Не удалось загрузить статистику. Обновите страницу.'
   } finally {
     loading.value = false
   }
@@ -31,6 +34,7 @@ onMounted(async () => {
 
 <template>
   <div class="space-y-8">
+    <p v-if="loadError" role="alert" class="text-red-600">{{ loadError }}</p>
     <!-- HERO STATS HEADER -->
     <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm">
       <div>
@@ -70,7 +74,7 @@ onMounted(async () => {
 
       <div class="flex gap-3">
         <UButton
-          v-if="stats.cards_due_today > 0 || loading"
+          v-if="!loadError && stats.cards_due_today > 0 && !loading"
           to="/study/due"
           size="xl"
           class="bg-white text-indigo-700 hover:bg-slate-100 font-bold px-8 shadow-md rounded-2xl"
