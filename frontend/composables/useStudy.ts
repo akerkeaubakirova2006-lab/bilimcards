@@ -36,11 +36,7 @@ export const useStudy = () => {
   }
 
   const getStats = async (): Promise<StudyStats | null> => {
-    try {
-      return await fetchWithAuth<StudyStats>('/study/stats')
-    } catch {
-      return null
-    }
+    return await fetchWithAuth<StudyStats>('/study/stats')
   }
 
   const awardKidsXP = async (xp: number, city: string) => {
