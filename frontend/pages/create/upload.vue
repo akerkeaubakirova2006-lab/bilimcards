@@ -29,7 +29,11 @@ const handleDrop = (e: DragEvent) => {
 }
 
 const startGeneration = async () => {
-  if (!selectedFile.value) return
+  if (!selectedFile.value || isGenerating.value) return
+  if (selectedFile.value.size > 50 * 1024 * 1024) {
+    errorMessage.value = 'Максимальный размер файла — 50 МБ'
+    return
+  }
   isGenerating.value = true
   errorMessage.value = ''
   generatedDeck.value = null
@@ -42,6 +46,7 @@ const startGeneration = async () => {
       save_to_db: true
     })
     generatedDeck.value = res
+    if (res?.deck_id && res.saved) await navigateTo(`/decks/${res.deck_id}`)
   } catch (err: any) {
     const detail = err?.data?.detail || err?.message || 'Проверьте формат и содержимое файла'
     errorMessage.value = 'Ошибка генерации: ' + detail
@@ -110,7 +115,7 @@ const saveGeneratedDeck = async () => {
       <input
         ref="fileInput"
         type="file"
-        accept=".pdf,.docx,.doc,.txt,.md"
+        accept=".pdf,.docx,.txt,.md"
         class="hidden"
         @change="handleFileSelect"
       />
