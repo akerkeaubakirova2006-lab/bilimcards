@@ -17,6 +17,7 @@ const currentIndex = ref(0)
 const isFlipped = ref(false)
 const isFinished = ref(false)
 const isSubmitting = ref(false)
+const reviewError = ref('')
 const reviewedCount = ref(0)
 const earnedXp = ref(0)
 const lastIntervalDays = ref<number | null>(null)
@@ -26,6 +27,8 @@ const currentCard = computed(() => cards.value[currentIndex.value] || null)
 const loadCards = async () => {
   loading.value = true
   errorMsg.value = ''
+  reviewError.value = ''
+  cards.value = []
   currentIndex.value = 0
   isFlipped.value = false
   isFinished.value = false
@@ -46,6 +49,7 @@ const loadCards = async () => {
       }
       cards.value = deckCards || []
     }
+    cards.value = Array.from(new Map(cards.value.map(c => [c.id, c])).values())
   } catch (err: any) {
     errorMsg.value = err?.data?.detail || err?.message || 'Не удалось загрузить карточки'
   } finally {
@@ -63,6 +67,7 @@ const toggleFlip = () => {
 const handleRating = async (rating: number) => {
   if (!currentCard.value || isSubmitting.value || isFinished.value) return
   isSubmitting.value = true
+  reviewError.value = ''
 
   try {
     const res = await submitReview(currentCard.value.id, rating)
@@ -70,8 +75,10 @@ const handleRating = async (rating: number) => {
       earnedXp.value += res.xp_earned || 10
       lastIntervalDays.value = res.interval_days
     }
-  } catch (e) {
-    // Still advance cleanly if network hiccups, while keeping local session intact
+  } catch (e: any) {
+    reviewError.value = e?.data?.detail || 'Не удалось сохранить ответ. Попробуйте ещё раз.'
+    isSubmitting.value = false
+    return
   }
 
   reviewedCount.value++
@@ -164,7 +171,8 @@ const handleRating = async (rating: number) => {
         @flip="toggleFlip"
       />
 
-      <RatingButtons :disabled="isSubmitting" @rate="handleRating" />
+      <p v-if="reviewError" role="alert" class="text-red-600">{{ reviewError }}</p>
+      <RatingButtons :disabled="isSubmitting || !isFlipped" @rate="handleRating" />
     </template>
 
     <!-- SESSION COMPLETED -->
