@@ -2,8 +2,10 @@ const createUuid = (): string => {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID()
   }
+  const bytes = crypto.getRandomValues(new Uint8Array(32))
+  let index = 0
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-    const r = (Math.random() * 16) | 0
+    const r = bytes[index++] & 15
     const v = c === 'x' ? r : (r & 0x3) | 0x8
     return v.toString(16)
   })
@@ -28,21 +30,7 @@ export const useApi = () => {
     guestCookie.value = guestId.value
   }
 
-  /**
-   * Returns the correct API base URL:
-   * - Server-side (SSR inside Docker): http://backend:8000/api/v1
-   * - Client-side (browser):           /api/v1 (through Nginx on port 80)
-   */
-  const getBaseUrl = (): string => {
-    if (import.meta.server) {
-      return (config.apiBaseInternal as string) || 'http://backend:8000/api/v1'
-    }
-    const pub = (config.public?.apiBase as string) || '/api/v1'
-    if (pub.startsWith('http://backend') || pub.startsWith('http://localhost')) {
-      return '/api/v1'
-    }
-    return pub
-  }
+  const getBaseUrl = () => import.meta.server ? config.apiBaseInternal : '/api/v1'
 
   const fetchWithAuth = async <T>(url: string, options: any = {}): Promise<T> => {
     const headers: Record<string, string> = {
@@ -54,10 +42,7 @@ export const useApi = () => {
       headers['Authorization'] = `Bearer ${token.value}`
     }
 
-    const baseUrl = getBaseUrl()
-    const fullUrl = url.startsWith('http') ? url : `${baseUrl}${url}`
-
-    return await $fetch<T>(fullUrl, {
+    return await $fetch<T>(`${getBaseUrl()}${url}`, {
       ...options,
       headers
     })

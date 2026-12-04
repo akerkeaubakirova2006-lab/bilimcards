@@ -123,6 +123,10 @@ const cities = computed(() =>
 
 // Active Game State
 const activeCity = ref<CityQuest | null>(null)
+const gameArena = ref<HTMLElement | null>(null)
+let transitionTimer: ReturnType<typeof setTimeout> | undefined
+const clearTransition = () => clearTimeout(transitionTimer)
+onBeforeUnmount(clearTransition)
 const gameMode = ref<'quiz' | 'memory'>('quiz')
 const gameFinished = ref(false)
 const earnedStars = ref(0)
@@ -135,6 +139,7 @@ interface QuizItem {
 const quizQuestions = ref<QuizItem[]>([])
 const quizIndex = ref(0)
 const quizCorrect = ref(0)
+const quizMistakes = ref(0)
 const quizFeedback = ref<'correct' | 'wrong' | null>(null)
 const selectedOptionKk = ref<string | null>(null)
 
@@ -173,7 +178,12 @@ const shuffle = <T>(arr: T[]): T[] => {
 }
 
 const startCityGame = (city: CityQuest, mode: 'quiz' | 'memory' = 'quiz') => {
+  clearTransition()
   activeCity.value = city
+  nextTick(() => {
+    gameArena.value?.scrollIntoView({ block: 'start' })
+    gameArena.value?.focus({ preventScroll: true })
+  })
   gameMode.value = mode
   gameFinished.value = false
   earnedStars.value = 0
@@ -189,12 +199,10 @@ const startCityGame = (city: CityQuest, mode: 'quiz' | 'memory' = 'quiz') => {
     })
     quizIndex.value = 0
     quizCorrect.value = 0
+    quizMistakes.value = 0
     quizFeedback.value = null
     selectedOptionKk.value = null
     irbisSpeech.value = `${city.name} қаласына қош келдің! Дұрыс қазақша сөзді тап! 🎯`
-    if (quizQuestions.value[0]) {
-      speakKazakh(quizQuestions.value[0].target.kk)
-    }
   } else {
     const pairs = shuffle(city.words).slice(0, 6)
     const deck: MemoryCard[] = []
@@ -216,6 +224,7 @@ const currentQuiz = computed(() => quizQuestions.value[quizIndex.value] || null)
 
 const answerQuiz = (opt: WordPair) => {
   if (!currentQuiz.value || quizFeedback.value === 'correct') return
+  if (selectedOptionKk.value === opt.kk) return
   selectedOptionKk.value = opt.kk
 
   if (opt.kk === currentQuiz.value.target.kk) {
@@ -224,19 +233,17 @@ const answerQuiz = (opt: WordPair) => {
     irbisSpeech.value = `Жарайсың! Молодец! «${opt.kk}» — это «${opt.ru}»! 🌟`
     speakKazakh(opt.kk)
 
-    setTimeout(() => {
+    transitionTimer = setTimeout(() => {
       if (quizIndex.value < quizQuestions.value.length - 1) {
         quizIndex.value++
         quizFeedback.value = null
         selectedOptionKk.value = null
-        if (quizQuestions.value[quizIndex.value]) {
-          speakKazakh(quizQuestions.value[quizIndex.value].target.kk)
-        }
       } else {
-        finishGame(3)
+        finishGame(Math.max(1, 3 - quizMistakes.value))
       }
     }, 900)
   } else {
+    quizMistakes.value++
     quizFeedback.value = 'wrong'
     irbisSpeech.value = `Бұл «${opt.ru}» (${opt.kk}). Тағы байқап көр — Попробуй другой вариант! 💡`
   }
@@ -266,11 +273,11 @@ const flipMemoryCard = (idx: number) => {
 
       if (memoryMatched.value === memoryCards.value.length / 2) {
         const stars = memoryMoves.value <= 9 ? 3 : 2
-        setTimeout(() => finishGame(stars), 500)
+        finishGame(stars)
       }
     } else {
       memoryLocked.value = true
-      setTimeout(() => {
+      transitionTimer = setTimeout(() => {
         c1.flipped = false
         c2.flipped = false
         flippedIndices.value = []
@@ -280,8 +287,8 @@ const flipMemoryCard = (idx: number) => {
   }
 }
 
-const finishGame = async (stars: number) => {
-  if (!activeCity.value) return
+const finishGame = (stars: number) => {
+  if (!activeCity.value || gameFinished.value) return
   gameFinished.value = true
   earnedStars.value = stars
 
@@ -290,7 +297,7 @@ const finishGame = async (stars: number) => {
   const xpGained = stars * 15
   totalXp.value += xpGained
   saveProgress()
-  await awardKidsXP(xpGained, activeCity.value.name)
+  void awardKidsXP(xpGained, activeCity.value.name)
 
   irbisSpeech.value = `Құттықтаймын! Поздравляю! Ты прошёл квест «${activeCity.value.name}» и получил ${'⭐'.repeat(stars)} (+${xpGained} XP)! 🏆`
   try {
@@ -299,6 +306,7 @@ const finishGame = async (stars: number) => {
 }
 
 const closeGame = () => {
+  clearTransition()
   activeCity.value = null
   irbisSpeech.value = 'Сәлем, кішкентай дос! Қай қалада ойнаймыз? Выбери город на карте! 🐆'
 }
@@ -327,7 +335,7 @@ const closeGame = () => {
     </div>
 
     <!-- ACTIVE MINI-GAME ARENA -->
-    <div v-if="activeCity" class="bg-white dark:bg-slate-900 rounded-3xl border-2 border-amber-300 dark:border-amber-700 p-6 sm:p-8 shadow-xl space-y-6">
+    <div v-if="activeCity" ref="gameArena" tabindex="-1" class="bg-white dark:bg-slate-900 rounded-3xl border-2 border-amber-300 dark:border-amber-700 p-6 sm:p-8 shadow-xl space-y-6">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
         <div class="flex items-center gap-3">
           <span class="text-4xl">{{ activeCity.emoji }}</span>

@@ -53,6 +53,7 @@ export const useDeck = () => {
     difficulty?: number
     audience?: string
     is_public?: boolean
+    cards?: Array<Pick<Card, "front" | "back" | "hint" | "extra_fields">>
   }): Promise<Deck> => {
     return await fetchWithAuth<Deck>('/decks', {
       method: 'POST',

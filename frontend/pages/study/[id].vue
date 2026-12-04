@@ -2,8 +2,8 @@
 import confetti from 'canvas-confetti'
 
 const route = useRoute()
-const { getDeck, getDeckCards } = useDeck()
-const { getDueCards, submitReview } = useStudy()
+const { getDeck } = useDeck()
+const { getDueCards, getDeckDueCards, submitReview } = useStudy()
 
 const deckId = computed(() => route.params.id as string)
 const isDailyDue = computed(() => deckId.value === 'due' || deckId.value === 'default')
@@ -12,6 +12,7 @@ const deckTitle = ref('Повторение карточек')
 const cards = ref<any[]>([])
 const loading = ref(true)
 const errorMsg = ref('')
+const reviewError = ref('')
 
 const currentIndex = ref(0)
 const isFlipped = ref(false)
@@ -38,8 +39,8 @@ const loadCards = async () => {
       cards.value = await getDueCards()
     } else {
       const [deckInfo, deckCards] = await Promise.all([
-        getDeck(deckId.value).catch(() => null),
-        getDeckCards(deckId.value)
+        getDeck(deckId.value),
+        getDeckDueCards(deckId.value)
       ])
       if (deckInfo?.title) {
         deckTitle.value = deckInfo.title
@@ -61,17 +62,19 @@ const toggleFlip = () => {
 }
 
 const handleRating = async (rating: number) => {
-  if (!currentCard.value || isSubmitting.value || isFinished.value) return
+  if (!currentCard.value || !isFlipped.value || isSubmitting.value || isFinished.value) return
+  reviewError.value = ''
   isSubmitting.value = true
 
   try {
     const res = await submitReview(currentCard.value.id, rating)
-    if (res) {
-      earnedXp.value += res.xp_earned || 10
-      lastIntervalDays.value = res.interval_days
-    }
-  } catch (e) {
-    // Still advance cleanly if network hiccups, while keeping local session intact
+    earnedXp.value += res.xp_earned
+    lastIntervalDays.value = res.interval_days
+  } catch {
+    reviewError.value = 'Не удалось сохранить оценку. Попробуйте ещё раз.'
+    return
+  } finally {
+    isSubmitting.value = false
   }
 
   reviewedCount.value++
@@ -90,7 +93,6 @@ const handleRating = async (rating: number) => {
     } catch {}
   }
 
-  isSubmitting.value = false
 }
 </script>
 
@@ -128,10 +130,10 @@ const handleRating = async (rating: number) => {
     <div v-else-if="cards.length === 0" class="bg-white dark:bg-slate-900 rounded-3xl p-10 text-center border border-slate-200 dark:border-slate-800 space-y-4">
       <div class="text-5xl">🎉</div>
       <h2 class="text-xl font-black text-slate-900 dark:text-white">
-        {{ isDailyDue ? 'Все карточки на сегодня уже повторены!' : 'В этой колоде пока нет карточек' }}
+        {{ isDailyDue ? 'Все карточки на сегодня уже повторены!' : 'В этой колоде нет карточек к повторению' }}
       </h2>
       <p class="text-sm text-slate-500">
-        {{ isDailyDue ? 'Вы можете открыть любую колоду в разделе «Мои колоды» или создать новую.' : 'Добавьте карточки вручную или сгенерируйте из конспекта.' }}
+        {{ isDailyDue ? 'Вы можете открыть любую колоду в разделе «Мои колоды» или создать новую.' : 'Откройте колоду, чтобы посмотреть карточки или добавить новые.' }}
       </p>
       <div class="flex justify-center gap-3">
         <UButton to="/decks" color="primary" class="font-bold">Мои колоды</UButton>
@@ -164,7 +166,8 @@ const handleRating = async (rating: number) => {
         @flip="toggleFlip"
       />
 
-      <RatingButtons :disabled="isSubmitting" @rate="handleRating" />
+      <p v-if="reviewError" role="alert" class="text-red-600">{{ reviewError }}</p>
+      <RatingButtons :disabled="isSubmitting || !isFlipped" @rate="handleRating" />
     </template>
 
     <!-- SESSION COMPLETED -->

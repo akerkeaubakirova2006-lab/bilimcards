@@ -3,6 +3,7 @@ const { fetchMyDecks, createDeck, deleteDeck } = useDeck()
 
 const decks = ref<any[]>([])
 const loading = ref(true)
+const loadError = ref(false)
 const showCreateModal = ref(false)
 const newTitle = ref('')
 const newDescription = ref('')
@@ -12,10 +13,11 @@ const creating = ref(false)
 
 const loadDecks = async () => {
   loading.value = true
+  loadError.value = false
   try {
     decks.value = await fetchMyDecks()
   } catch (err) {
-    decks.value = []
+    loadError.value = true
   } finally {
     loading.value = false
   }
@@ -122,6 +124,11 @@ const handleDelete = async (id: string, title: string) => {
     </div>
 
     <!-- EMPTY -->
+    <div v-else-if="loadError" role="alert" class="space-y-3 text-center text-red-600">
+      <p>Не удалось загрузить колоды.</p>
+      <UButton @click="loadDecks">Повторить</UButton>
+    </div>
+
     <div v-else-if="decks.length === 0" class="bg-white dark:bg-slate-900 rounded-3xl p-12 text-center border border-slate-200 dark:border-slate-800 space-y-4">
       <div class="text-5xl">📚</div>
       <h2 class="text-xl font-bold">У вас пока нет колод</h2>

@@ -13,7 +13,7 @@ from app.schemas.ai import (
     TextGenerationRequest,
     TranslateCardRequest,
 )
-from app.services.gemini_service import gemini_service
+from app.services.gemini_service import GeminiUnavailable, gemini_service
 
 router = APIRouter()
 
@@ -71,6 +71,8 @@ async def generate_cards_from_text(
             deck_data.saved = True
 
         return deck_data
+    except GeminiUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

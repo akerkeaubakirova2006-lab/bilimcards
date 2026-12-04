@@ -3,9 +3,10 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import AliasChoices, BaseModel, Field
 
 from app.models.deck import Audience, SourceType
+from app.schemas.card import CardCreate
 
 
 class DeckCreate(BaseModel):
@@ -17,6 +18,7 @@ class DeckCreate(BaseModel):
     audience: Audience = Audience.student
     is_public: bool = False
     metadata_: dict | None = Field(None, alias="metadata")
+    cards: list[CardCreate] = Field(default_factory=list)
 
 
 class DeckUpdate(BaseModel):
@@ -39,7 +41,7 @@ class DeckResponse(BaseModel):
     audience: Audience
     is_public: bool
     card_count: int
-    metadata_: dict | None = Field(None, alias="metadata")
+    metadata_: dict | None = Field(None, validation_alias=AliasChoices("metadata_", "metadata"), serialization_alias="metadata")
     created_at: datetime
 
     model_config = {"from_attributes": True, "populate_by_name": True}

@@ -4,20 +4,16 @@ import uuid
 from fastapi import Cookie, Depends, Header, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from jose import jwt
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
 from app.core.config import settings
 from app.core.database import get_db
-from app.core.security import get_password_hash
 from app.models.user import User, UserRole
 from app.schemas.token import TokenPayload
-from app.services.seed_service import ensure_user_starter_decks
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.API_V1_STR}/auth/login", auto_error=False)
-
-DEFAULT_GUEST_ID = "00000000-0000-4000-8000-000000000001"
-
 
 async def get_optional_current_user(
     db: AsyncSession = Depends(get_db),
@@ -53,15 +49,6 @@ async def get_current_user(
     return user
 
 
-def _normalize_guest_id(raw_id: str | None) -> str:
-    if not raw_id:
-        return DEFAULT_GUEST_ID
-    try:
-        return str(uuid.UUID(raw_id.strip()))
-    except ValueError:
-        return DEFAULT_GUEST_ID
-
-
 async def get_workspace_user(
     db: AsyncSession = Depends(get_db),
     token: str | None = Depends(oauth2_scheme),
@@ -73,30 +60,29 @@ async def get_workspace_user(
     otherwise gets or creates a persistent guest workspace user identified by
     X-Guest-Id header or bilimcards_guest_id cookie.
     """
-    auth_user = await get_optional_current_user(db=db, token=token)
-    if auth_user:
-        await ensure_user_starter_decks(db, auth_user)
-        return auth_user
+    if token:
+        return await get_current_user(db=db, token=token)
 
-    guest_uuid = _normalize_guest_id(x_guest_id or guest_cookie)
+    try:
+        guest_uuid = uuid.UUID(x_guest_id or guest_cookie or "")
+    except ValueError:
+        raise HTTPException(status_code=401, detail="A valid guest workspace ID is required")
+
     guest_email = f"guest_{guest_uuid}@guest.bilimcards.local"
-    guest_username = f"guest_{guest_uuid[:8]}"
-
-    result = await db.execute(select(User).where(User.email == guest_email))
-    guest_user = result.scalars().first()
-    if not guest_user:
-        guest_user = User(
-            email=guest_email,
-            username=guest_username,
-            password_hash=get_password_hash("guest-workspace-locked"),
-            role=UserRole.student,
-            preferred_language="ru",
-            xp=0,
-            level=1,
-            settings={},
+    query = select(User).where(User.email == guest_email)
+    guest_user = await db.scalar(query)
+    if guest_user is None:
+        await db.execute(
+            insert(User)
+            .values(
+                email=guest_email,
+                username=f"guest_{uuid.uuid4().hex}",
+                password_hash="!",
+                role=UserRole.student,
+                preferred_language="ru",
+            )
+            .on_conflict_do_nothing(index_elements=[User.email])
         )
-        db.add(guest_user)
-        await db.flush()
-
-    await ensure_user_starter_decks(db, guest_user)
+        await db.commit()
+        guest_user = (await db.scalars(query)).one()
     return guest_user

@@ -14,6 +14,7 @@ const stats = ref({
 
 const myDecks = ref<any[]>([])
 const loading = ref(true)
+const statsUnavailable = ref(false)
 
 onMounted(async () => {
   try {
@@ -22,6 +23,7 @@ onMounted(async () => {
       fetchMyDecks().catch(() => [])
     ])
     if (s) stats.value = s
+    else statsUnavailable.value = true
     myDecks.value = decks || []
   } finally {
     loading.value = false
@@ -56,13 +58,14 @@ onMounted(async () => {
         </div>
         <h2 class="text-3xl sm:text-4xl font-black">
           <span v-if="loading">Загрузка...</span>
+          <span v-else-if="statsUnavailable">Не удалось загрузить прогресс</span>
           <span v-else>{{ stats.cards_due_today }} {{ $t('dashboard.cards_count') }}</span>
         </h2>
         <p class="text-indigo-100 text-sm max-w-md">
           <template v-if="stats.cards_due_today > 0">
             Повторение по алгоритму FSRS займёт всего несколько минут. Сохраните 90%+ знаний!
           </template>
-          <template v-else>
+          <template v-else-if="!loading && !statsUnavailable">
             На сегодня все карточки повторены! Выберите колоду или загрузите новый конспект.
           </template>
         </p>
@@ -70,7 +73,7 @@ onMounted(async () => {
 
       <div class="flex gap-3">
         <UButton
-          v-if="stats.cards_due_today > 0 || loading"
+          v-if="stats.cards_due_today > 0"
           to="/study/due"
           size="xl"
           class="bg-white text-indigo-700 hover:bg-slate-100 font-bold px-8 shadow-md rounded-2xl"

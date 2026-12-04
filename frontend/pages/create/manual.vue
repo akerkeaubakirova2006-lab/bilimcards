@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { createDeck, addCardsBatch } = useDeck()
+const { createDeck } = useDeck()
 
 const title = ref('')
 const description = ref('')
@@ -23,6 +23,7 @@ const removeRow = (idx: number) => {
 }
 
 const saveDeck = async () => {
+  if (saving.value) return
   errorMsg.value = ''
   const validCards = cards.value.filter((c) => c.front.trim() && c.back.trim())
   if (!title.value.trim()) {
@@ -41,17 +42,14 @@ const saveDeck = async () => {
       description: description.value.trim() || undefined,
       language: language.value,
       audience: audience.value,
-      source_type: 'manual'
-    })
-    await addCardsBatch(
-      deck.id,
-      validCards.map((c) => ({
+      source_type: 'manual',
+      cards: validCards.map((c) => ({
         front: c.front.trim(),
         back: c.back.trim(),
         hint: c.hint.trim() || undefined
       }))
-    )
-    navigateTo(`/decks/${deck.id}`)
+    })
+    await navigateTo(`/decks/${deck.id}`)
   } catch (err: any) {
     errorMsg.value = err?.data?.detail || err?.message || 'Не удалось сохранить колоду'
   } finally {

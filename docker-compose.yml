@@ -31,15 +31,12 @@ services:
       dockerfile: Dockerfile
     container_name: bilimcards_backend
     restart: unless-stopped
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
-    volumes:
-      - ./backend:/app
     environment:
       DATABASE_URL: postgresql+asyncpg://bilimcards:bilimcards_dev@postgres:5432/bilimcards_db
       REDIS_URL: redis://redis:6379/0
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-dev-secret-change-in-production}
-      GEMINI_API_KEY: ${GEMINI_API_KEY}
-      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
     depends_on:
       postgres:
         condition: service_healthy
@@ -52,13 +49,7 @@ services:
       dockerfile: Dockerfile
     container_name: bilimcards_frontend
     restart: unless-stopped
-    command: pnpm dev --host 0.0.0.0
-    volumes:
-      - ./frontend:/app
-      - /app/node_modules
     environment:
-      # Public API base for browser -> relative path through Nginx on port 80
-      NUXT_PUBLIC_API_BASE: /api/v1
       # Server-side SSR API base inside Docker network (never exposed to browser)
       NUXT_API_BASE_INTERNAL: http://backend:8000/api/v1
     depends_on:

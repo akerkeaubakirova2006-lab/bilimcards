@@ -6,6 +6,7 @@ from sqlalchemy.future import select
 
 from app.core.database import get_db
 from app.core.deps import get_workspace_user
+from app.models.card import Card
 from app.models.deck import Deck
 from app.models.user import User
 from app.schemas.deck import DeckCreate, DeckResponse, DeckUpdate
@@ -64,9 +65,13 @@ async def create_deck(
         difficulty=deck_in.difficulty or 1,
         audience=deck_in.audience or "student",
         is_public=deck_in.is_public or False,
-        card_count=0,
+        card_count=len(deck_in.cards),
+        metadata_=deck_in.metadata_,
     )
     db.add(deck)
+    await db.flush()
+    for position, card in enumerate(deck_in.cards):
+        db.add(Card(deck_id=deck.id, position=position, **card.model_dump(exclude={"position"})))
     await db.commit()
     await db.refresh(deck)
     return deck

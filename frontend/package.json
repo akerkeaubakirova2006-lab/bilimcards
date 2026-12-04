@@ -9,6 +9,7 @@
     "preview": "nuxt preview"
   },
   "dependencies": {
+    "@iconify-json/heroicons": "^1.2.3",
     "@nuxt/icon": "^1.10.3",
     "@nuxt/ui": "^2.21.0",
     "@nuxtjs/i18n": "^9.2.0",

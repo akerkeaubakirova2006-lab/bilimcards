@@ -10,75 +10,6 @@ from app.models.deck import Audience, Deck, SourceType
 from app.models.user import User, UserRole
 
 
-STARTER_DECKS_DATA = [
-    {
-        "title": "Қазақ тілі: Негізгі сөздер (A1)",
-        "description": "Базалық лексика: сәлемдесу, отбасы, сандар және күнделікті сөздер.",
-        "language": "kk",
-        "audience": Audience.kids,
-        "source_type": SourceType.manual,
-        "difficulty": 1,
-        "cards": [
-            {"front": "Сәлем (Sälem)", "back": "Привет / Hello", "hint": "Негізгі сәлемдесу", "example": "Сәлем, достым! Қалың қалай?"},
-            {"front": "Рахмет (Rahmet)", "back": "Спасибо / Thank you", "hint": "Алғыс айту сөзі", "example": "Көмегің үшін үлкен рахмет!"},
-            {"front": "Кешіріңіз (Keşırıñız)", "back": "Извините / Excuse me", "hint": "Сыпайы өтініш немесе кешірім", "example": "Кешіріңіз, кітапхана қайда?"},
-            {"front": "Ана / Әке (Ana / Äke)", "back": "Мама / Папа — Mother / Father", "hint": "Отбасы мүшелері", "example": "Менің анам мен әкем өте мейірімді."},
-            {"front": "Дос (Dos)", "back": "Друг / Friend", "hint": "Жақын серік", "example": "Шын дос қиындықта танылады."},
-            {"front": "Мектеп (Mektep)", "back": "Школа / School", "hint": "Білім ордасы", "example": "Мен таңертең мектепке барамын."},
-            {"front": "Кітап (Kıtap)", "back": "Книга / Book", "hint": "Білім бұлағы", "example": "Бұл қызықты кітап екен."},
-            {"front": "Су (Su)", "back": "Вода / Water", "hint": "Тіршілік көзі", "example": "Маған бір стақан таза су беріңізші."},
-            {"front": "Нан (Nan)", "back": "Хлеб / Bread", "hint": "Дастархан берекесі", "example": "Ыстық нан өте дәмді."},
-            {"front": "Үй (Üi)", "back": "Дом / Home", "hint": "Отбасы мекені", "example": "Біздің үй кең әрі жарық."},
-            {"front": "Күн / Ай (Kün / Ai)", "back": "Солнце / Луна — Sun / Moon", "hint": "Табиғат құбылыстары", "example": "Күндіз күн жарқырайды, түнде ай туады."},
-            {"front": "Сау болыңыз (Sau bolyñyz)", "back": "До свидания / Goodbye", "hint": "Қоштасу сөзі", "example": "Ертең кездескенше, сау болыңыз!"},
-        ],
-    },
-    {
-        "title": "English Vocabulary (IELTS Academic)",
-        "description": "High-frequency academic terms with definitions, collocations, and usage examples.",
-        "language": "en",
-        "audience": Audience.student,
-        "source_type": SourceType.ai,
-        "difficulty": 3,
-        "cards": [
-            {"front": "Ubiquitous", "back": "Вездесущий, встречающийся повсюду / Present everywhere", "hint": "Collocation: ubiquitous presence / technology", "example": "Smartphones have become ubiquitous in modern classrooms."},
-            {"front": "Mitigate", "back": "Смягчать, уменьшать (риск/ущерб) / Make less severe", "hint": "Collocation: mitigate the effects / risks", "example": "Planting trees helps mitigate the impact of climate change."},
-            {"front": "Resilient", "back": "Устойчивый, быстро восстанавливающийся / Able to recover quickly", "hint": "Noun: resilience", "example": "A resilient ecosystem can recover after environmental shocks."},
-            {"front": "Ambiguous", "back": "Двусмысленный, неоднозначный / Open to more than one interpretation", "hint": "Antonym: explicit, clear", "example": "The survey question was ambiguous and confused respondents."},
-            {"front": "Corroborate", "back": "Подтверждать фактами / Confirm or give support to a statement", "hint": "Synonym: substantiate, verify", "example": "New fossils corroborate the scientist's evolutionary theory."},
-            {"front": "Disparity", "back": "Неравенство, существенное различие / A great difference", "hint": "Collocation: economic disparity", "example": "There is a growing disparity between urban and rural incomes."},
-            {"front": "Pragmatic", "back": "Прагматичный, практичный / Dealing with things sensibly and realistically", "hint": "Focused on practical results", "example": "The university adopted a pragmatic approach to remote learning."},
-            {"front": "Exacerbate", "back": "Усугублять, обострять / Make a problem or bad situation worse", "hint": "Antonym: alleviate", "example": "Heavy traffic only exacerbates air pollution in large cities."},
-            {"front": "Inevitable", "back": "Неизбежный / Certain to happen; unavoidable", "hint": "Noun: inevitability", "example": "Digital transformation is an inevitable part of modern education."},
-            {"front": "Substantial", "back": "Значительный, существенный / Of considerable importance or size", "hint": "Collocation: substantial improvement", "example": "Students made substantial progress after four weeks of practice."},
-            {"front": "Proliferate", "back": "Быстро расти, распространяться / Increase rapidly in numbers", "hint": "Noun: proliferation", "example": "Online learning platforms have proliferated over the past decade."},
-            {"front": "Scrutinize", "back": "Тщательно изучать, проверять / Examine or inspect closely", "hint": "Noun: scrutiny", "example": "Researchers carefully scrutinized the laboratory results."},
-        ],
-    },
-    {
-        "title": "Конспект: Биология және Генетика",
-        "description": "ДНҚ, РНҚ, жасуша құрылысы, органоидтар және Мендель заңдары.",
-        "language": "kk",
-        "audience": Audience.student,
-        "source_type": SourceType.pdf,
-        "difficulty": 2,
-        "cards": [
-            {"front": "Жасуша (Клетка)", "back": "Барлық тірі ағзалардың құрылымдық және функционалдық ең кіші бірлігі.", "hint": "Жасуша теориясы (Шванн, Шлейден)", "example": "Өсімдік және жасуша құрылысында айырмашылықтар бар."},
-            {"front": "Ядро (Nucleus)", "back": "Тұқым қуалау ақпаратын (ДНҚ) сақтайтын және жасуша тіршілігін басқаратын органелла.", "hint": "Тек эукариоттарда болады", "example": "Ядро қабықшасы екі мембранадан тұрады."},
-            {"front": "Митохондрия", "back": "Жасушаны энергиямен (АТФ) қамтамасыз ететін тыныс алу органоиды.", "hint": "«Жасушаның энергетикалық станциясы»", "example": "Бұлшықет жасушаларында митохондрия саны өте көп."},
-            {"front": "Рибосома", "back": "Ақпараттық РНҚ негізінде ақуыз (белок) синтезін жүзеге асыратын органоид.", "hint": "Мембранасыз органоид", "example": "Рибосомалар цитоплазмада және ЭПТ бетінде орналасады."},
-            {"front": "ДНҚ (Дезоксирибонуклеин қышқылы)", "back": "Тұқым қуалау ақпаратын сақтайтын қос шиыршықты полимер.", "hint": "Аденин-Тимин, Гуанин-Цитозин комплементарлығы", "example": "ДНҚ молекуласы 1953 жылы Уотсон мен Крик арқылы ашылды."},
-            {"front": "РНҚ (Рибонуклеин қышқылы)", "back": "ДНҚ-дан ақпаратты тасымалдап, ақуыз синтезіне қатысатын бір тізбекті молекула.", "hint": "Тимин орнына Урацил (U) болады", "example": "РНҚ-ның үш негізгі түрі бар: аРНҚ, тРНҚ, рРНҚ."},
-            {"front": "Хлоропласт", "back": "Өсімдік жасушаларында фотосинтез процесі жүретін жасыл пластид.", "hint": "Құрамында хлорофилл пигменті бар", "example": "Хлоропласта күн сәулесінің энергиясы химиялық энергияға айналады."},
-            {"front": "Митоз", "back": "Сомалық жасушалардың бөлінуі, нәтижесінде хромосома жиынтығы өзгермейтін 2 жас жасуша түзіледі.", "hint": "Фазалары: Профаза, Метафаза, Анафаза, Телофаза", "example": "Ағзаның өсуі мен тіндердің жаңаруы митоз арқылы жүреді."},
-            {"front": "Мейоз", "back": "Жыныс жасушаларының (гаметалардың) түзілуіне әкелетін редукциялық бөліну.", "hint": "Хромосома саны екі есе азаяды (2n -> n)", "example": "Мейоз кезінде кроссинговер процесі жүреді."},
-            {"front": "Мендельдің 1-заңы (Біркелкілік заңы)", "back": "Гомозиготалы ата-ана дараларын будандастырғанда бірінші ұрпақ (F1) гибридтері біркелкі болады.", "hint": "Доминантты белгі толық көрінеді", "example": "Сары және жасыл бұршақты будандастырғанда F1 толығымен сары болады."},
-            {"front": "Генотип және Фенотип", "back": "Генотип — ағзаның барлық гендер жиынтығы; Фенотип — сыртқы және ішкі белгілер жиынтығы.", "hint": "Фенотип = Генотип + Орта", "example": "Көздің түсі — фенотиптік белгі."},
-            {"front": "Мутация", "back": "ДНҚ тізбегіндегі тұқым қуалайтын кенеттен болатын өзгерістер.", "hint": "Гендік, хромосомалық және геномдық болып бөлінеді", "example": "Мутация эволюциялық процестің негізгі материалы болып табылады."},
-        ],
-    },
-]
-
 PUBLIC_LIBRARY_DATA = [
     {
         "title": "ҰБТ / ЕНТ — Қазақстан тарихы",
@@ -158,23 +89,6 @@ async def _create_deck_with_cards(db: AsyncSession, user_id, deck_def: dict, is_
         )
         db.add(card)
     return deck
-
-
-async def ensure_user_starter_decks(db: AsyncSession, user: User) -> None:
-    """Seed starter decks once per user if they don't have any decks yet."""
-    settings_dict = dict(user.settings or {})
-    if settings_dict.get("starter_seeded"):
-        return
-
-    count_res = await db.execute(select(func.count(Deck.id)).where(Deck.user_id == user.id))
-    existing_count = count_res.scalar() or 0
-    if existing_count == 0:
-        for deck_def in STARTER_DECKS_DATA:
-            await _create_deck_with_cards(db, user.id, deck_def, is_public=False)
-
-    settings_dict["starter_seeded"] = True
-    user.settings = settings_dict
-    await db.commit()
 
 
 async def ensure_public_library(db: AsyncSession) -> None:

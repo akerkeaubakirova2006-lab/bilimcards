@@ -1,3 +1,9 @@
+import logging
+from typing import Literal
+
+from starlette.concurrency import run_in_threadpool
+
+from app.core.config import settings
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -8,31 +14,35 @@ from app.models.deck import Audience, Deck, SourceType
 from app.models.user import User
 from app.schemas.ai import DeckGenerationResponse
 from app.services.document_service import document_service
-from app.services.gemini_service import gemini_service
+from app.services.gemini_service import GeminiUnavailable, gemini_service
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 
 @router.post("/document", response_model=DeckGenerationResponse)
 async def upload_document_and_generate(
     file: UploadFile = File(...),
-    mode: str = Form("academic"),
-    language: str = Form("ru"),
-    card_count: int = Form(10),
-    target_audience: str = Form("student"),
+    mode: Literal["academic", "kids", "language", "test", "professional"] = Form("academic"),
+    language: Literal["ru", "kk", "en"] = Form("ru"),
+    card_count: int = Form(10, ge=3, le=30),
+    target_audience: Audience = Form(Audience.student),
     save_to_db: bool = Form(True),
     current_user: User = Depends(get_workspace_user),
     db: AsyncSession = Depends(get_db),
 ):
     try:
-        content = await file.read()
+        limit = settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024
+        content = await file.read(limit + 1)
+        if len(content) > limit:
+            raise HTTPException(status_code=413, detail=f"Максимальный размер файла — {settings.MAX_UPLOAD_SIZE_MB} МБ.")
         if not content:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Загруженный файл пуст.",
             )
 
-        extracted_text = document_service.extract_text(file.filename or "document.txt", content)
+        extracted_text = await run_in_threadpool(document_service.extract_text, file.filename or "document.txt", content)
         if not extracted_text or len(extracted_text.strip()) < 20:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -44,8 +54,8 @@ async def upload_document_and_generate(
             text=extracted_text,
             mode=mode,
             language=language,
-            card_count=max(3, min(30, card_count)),
-            target_audience=target_audience,
+            card_count=card_count,
+            target_audience=target_audience.value,
             source_title=f"Конспект: {base_title}",
         )
 
@@ -54,8 +64,7 @@ async def upload_document_and_generate(
 
         if save_to_db and generated_deck.cards:
             ext = (file.filename or "").lower().rsplit(".", 1)[-1]
-            src_type = SourceType.pdf if ext == "pdf" else (SourceType.docx if ext in ("docx", "doc") else SourceType.ai)
-            aud_enum = Audience.kids if target_audience == "kids" else Audience.student
+            src_type = SourceType.pdf if ext == "pdf" else (SourceType.docx if ext == "docx" else SourceType.ai)
 
             deck = Deck(
                 user_id=current_user.id,
@@ -64,7 +73,7 @@ async def upload_document_and_generate(
                 source_type=src_type,
                 language=language[:10] or "ru",
                 difficulty=2,
-                audience=aud_enum,
+                audience=target_audience,
                 is_public=False,
                 card_count=len(generated_deck.cards),
             )
@@ -94,12 +103,15 @@ async def upload_document_and_generate(
 
         return generated_deck
 
+    except GeminiUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except HTTPException:
         raise
     except ValueError as ve:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(ve))
-    except Exception as e:
+    except Exception:
+        logger.exception("Document generation failed")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Ошибка обработки документа: {str(e)}",
+            detail="Не удалось обработать документ.",
         )

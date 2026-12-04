@@ -40,7 +40,7 @@
 
 ### 1. Предварительные требования
 - Docker & Docker Compose
-- Node.js 20+ и pnpm (для локальной разработки фронтенда)
+- Node.js 24 и npm (для локальной разработки фронтенда)
 - Python 3.12+ (для локальной разработки бэкенда)
 - API ключ Google Gemini ([Google AI Studio](https://aistudio.google.com/))
 
@@ -50,19 +50,32 @@ git clone https://github.com/akerkeaubakirova2006-lab/bilimcards.git
 cd bilimcards
 
 # Скопируйте файл конфигурации и укажите ваш GEMINI_API_KEY
-cp .env.example .env
+cp -n .env.example .env
 ```
 
 ### 3. Запуск через Docker Compose
 ```bash
-docker compose up --build -d
+docker compose up -d --build
+docker compose ps
+curl -fsS http://127.0.0.1/api/v1/health
 ```
 
-Сервисы будут доступны по адресам:
-- 🌐 **Frontend (Nuxt 4)**: [http://localhost:3000](http://localhost:3000)
-- ⚙️ **Backend API (FastAPI)**: [http://localhost:8000](http://localhost:8000)
-- 📖 **Swagger / OpenAPI Документация**: [http://localhost:8000/docs](http://localhost:8000/docs)
-- 🗄️ **PostgreSQL**: `localhost:5432`
+Nginx обслуживает приложение на порту 80 и передаёт запросы `/api/v1/` в FastAPI.
+Swagger доступен на `/docs`. PostgreSQL и Redis доступны внутри сети Compose.
+Для генерации укажите рабочий `GEMINI_API_KEY` и при необходимости доступную для этого ключа
+модель в `GEMINI_MODEL`. PDF должен содержать текстовый слой. Для отсканированного
+PDF сначала распознайте текст.
+
+Для обновления уже установленного приложения доставьте новую версию проекта в
+каталог действующего развёртывания. Сохраните существующий `.env` и том
+`postgres_data`. Из каталога проекта выполните:
+
+```bash
+docker compose up -d --build
+docker compose restart nginx
+docker compose ps
+curl -fsS http://127.0.0.1/api/v1/health
+```
 
 ---
 

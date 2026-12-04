@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { createDeck, addCardsBatch } = useDeck()
+const { createDeck } = useDeck()
 
 const activeTab = ref<'words' | 'phrases' | 'proverbs'>('words')
 const selectedCategory = ref('all')
@@ -20,6 +20,7 @@ const categories = [
 
 const kazakhVocabulary = [
   // Greetings
+  { category: 'greetings', cyrillic: 'Қайырлы кеш', latin: 'Qaiyrly keş', ru: 'Добрый вечер', en: 'Good evening', example: 'Қайырлы кеш, құрметті қонақтар!', exampleLatin: 'Qaiyrly keş, qūrmettı qonaqtar!' },
   { category: 'greetings', cyrillic: 'Сәлем', latin: 'Sälem', ru: 'Привет', en: 'Hello', example: 'Сәлем, достым! Қалың қалай?', exampleLatin: 'Sälem, dostym! Qalyñ qalai?' },
   { category: 'greetings', cyrillic: 'Сәлеметсіз бе', latin: 'Sälemetsız be', ru: 'Здравствуйте (уважит.)', en: 'Hello (formal)', example: 'Сәлеметсіз бе, ағай! Кіруге бола ма?', exampleLatin: 'Sälemetsız be, ağai! Kıruge bola ma?' },
   { category: 'greetings', cyrillic: 'Қайырлы таң', latin: 'Qaiyrly tañ', ru: 'Доброе утро', en: 'Good morning', example: 'Қайырлы таң, қымбатты достар!', exampleLatin: 'Qaiyrly tañ, qymbatty dostar!' },
@@ -28,6 +29,7 @@ const kazakhVocabulary = [
   { category: 'greetings', cyrillic: 'Сау болыңыз', latin: 'Sau bolyñyz', ru: 'До свидания', en: 'Goodbye', example: 'Ертең кездескенше, сау болыңыз!', exampleLatin: 'Erteñ kezdeskenşe, sau bolyñyz!' },
 
   // Family
+  { category: 'family', cyrillic: 'Қарындас', latin: 'Qaryndas', ru: 'Младшая сестра (для брата)', en: 'Younger sister (of a brother)', example: 'Менің қарындасым мектепте оқиды.', exampleLatin: 'Menıñ qaryndasym mektepte oqidy.' },
   { category: 'family', cyrillic: 'Отбасы', latin: 'Otbasy', ru: 'Семья', en: 'Family', example: 'Менің отбасым өте тату.', exampleLatin: 'Menıñ otbasym öte tatu.' },
   { category: 'family', cyrillic: 'Ана / Әке', latin: 'Ana / Äke', ru: 'Мама / Папа', en: 'Mother / Father', example: 'Анам маған ертегі оқып береді.', exampleLatin: 'Anam mağan ertegı oqyp beredı.' },
   { category: 'family', cyrillic: 'Ата / Әже', latin: 'Ata / Äje', ru: 'Дедушка / Бабушка', en: 'Grandfather / Grandmother', example: 'Атам мен әжем ауылда тұрады.', exampleLatin: 'Atam men äjem auylda tūrady.' },
@@ -36,14 +38,18 @@ const kazakhVocabulary = [
   { category: 'family', cyrillic: 'Қонақ', latin: 'Qonaq', ru: 'Гость', en: 'Guest', example: 'Қазақ халқы қонақты ерекше сыйлайды.', exampleLatin: 'Qazaq halqy qonaqty erekşe syilaidy.' },
 
   // Education
+  { category: 'education', cyrillic: 'Кітапхана', latin: 'Kıtaphana', ru: 'Библиотека', en: 'Library', example: 'Біз кітапханадан кітап алдық.', exampleLatin: 'Bız kıtaphanadan kıtap aldyq.' },
+  { category: 'education', cyrillic: 'Сабақ', latin: 'Sabaq', ru: 'Урок', en: 'Lesson', example: 'Бүгін сабақ ерте басталды.', exampleLatin: 'Bügın sabaq erte bastaldy.' },
   { category: 'education', cyrillic: 'Мектеп', latin: 'Mektep', ru: 'Школа', en: 'School', example: 'Мен жаңа мектепке барамын.', exampleLatin: 'Men jaña mektepke baramyn.' },
   { category: 'education', cyrillic: 'Кітап', latin: 'Kıtap', ru: 'Книга', en: 'Book', example: 'Кітап — білім бұлағы.', exampleLatin: 'Kıtap — bılım būlağy.' },
   { category: 'education', cyrillic: 'Ұстаз', latin: 'Ūstaz', ru: 'Учитель / Наставник', en: 'Teacher / Mentor', example: 'Ұстаз — ұлағатты тұлға.', exampleLatin: 'Ūstaz — ūlağatty tūlğa.' },
   { category: 'education', cyrillic: 'Білім', latin: 'Bılım', ru: 'Знание / Образование', en: 'Knowledge / Education', example: 'Білімді мыңды жығады.', exampleLatin: 'Bılımdı myñdy jyğady.' },
   { category: 'education', cyrillic: 'Дәптер мен қалам', latin: 'Däpter men qalam', ru: 'Тетрадь и ручка', en: 'Notebook and pen', example: 'Мен дәптеріме жаңа сөздер жаздым.', exampleLatin: 'Men däpterıme jaña sözder jazdym.' },
-  { category: 'education', cyrillic: 'Университет', latin: 'Universitet', ru: 'Университет', en: 'University', example: 'Синтаксис пен ғылымды университетте зерттейміз.', exampleLatin: 'Sintaksis pen ğylymdy universitetle zertteimız.' },
+  { category: 'education', cyrillic: 'Университет', latin: 'Universitet', ru: 'Университет', en: 'University', example: 'Синтаксис пен ғылымды университетте зерттейміз.', exampleLatin: 'Sintaksis pen ğylymdy universitette zertteimız.' },
 
   // Nature & Homeland
+  { category: 'nature', cyrillic: 'Өзен', latin: 'Özen', ru: 'Река', en: 'River', example: 'Ауылдың жанында өзен бар.', exampleLatin: 'Auyldyñ janynda özen bar.' },
+  { category: 'nature', cyrillic: 'Орман', latin: 'Orman', ru: 'Лес', en: 'Forest', example: 'Біз орманда серуендедік.', exampleLatin: 'Bız ormanda seruendedık.' },
   { category: 'nature', cyrillic: 'Отан', latin: 'Otan', ru: 'Родина', en: 'Homeland', example: 'Отан отбасынан басталады.', exampleLatin: 'Otan otbasynan bastalady.' },
   { category: 'nature', cyrillic: 'Тау', latin: 'Tau', ru: 'Гора', en: 'Mountain', example: 'Алатаудың шыңдары ақ қармен жабылған.', exampleLatin: 'Alataudyñ şyñdary aq qarmen jabylğan.' },
   { category: 'nature', cyrillic: 'Көл', latin: 'Köl', ru: 'Озеро', en: 'Lake', example: 'Бурабай көлі өте мөлдір әрі сұлу.', exampleLatin: 'Burabai kölı öte möldır ärı sūlu.' },
@@ -52,6 +58,8 @@ const kazakhVocabulary = [
   { category: 'nature', cyrillic: 'Ауа райы', latin: 'Aua raiy', ru: 'Погода', en: 'Weather', example: 'Бүгін ауа райы өте жылы әрі ашық.', exampleLatin: 'Bügın aua raiy öte jyly ärı aşyq.' },
 
   // Food
+  { category: 'food', cyrillic: 'Сүт', latin: 'Süt', ru: 'Молоко', en: 'Milk', example: 'Мен таңертең сүт ішемін.', exampleLatin: 'Men tañerteñ süt ışemın.' },
+  { category: 'food', cyrillic: 'Ірімшік', latin: 'Irımşık', ru: 'Сыр', en: 'Cheese', example: 'Дастарқанда ірімшік бар.', exampleLatin: 'Dastarqanda ırımşık bar.' },
   { category: 'food', cyrillic: 'Нан', latin: 'Nan', ru: 'Хлеб', en: 'Bread', example: 'Дастархан басында ыстық нан бар.', exampleLatin: 'Dastarhan basynda ystyq nan bar.' },
   { category: 'food', cyrillic: 'Шай', latin: 'Şai', ru: 'Чай', en: 'Tea', example: 'Қазақтар сүт қатқан шайды жақсы көреді.', exampleLatin: 'Qazaqtar süt qatqan şaidy jaqsy köredı.' },
   { category: 'food', cyrillic: 'Алма', latin: 'Alma', ru: 'Яблоко', en: 'Apple', example: 'Алматының апорт алмасы бүкіл әлемге әйгілі.', exampleLatin: 'Almatynyñ aport almasy bükıl älemge äigılı.' },
@@ -60,6 +68,8 @@ const kazakhVocabulary = [
   { category: 'food', cyrillic: 'Бауырсақ', latin: 'Bauyrsaq', ru: 'Баурсак', en: 'Baursak (fried dough)', example: 'Мерекеде дастарханға ыстық бауырсақ қойылады.', exampleLatin: 'Merekede dastarhanğa ystyq bauyrsaq qoiylady.' },
 
   // Numbers & Colors
+  { category: 'numbers', cyrillic: 'Төрт', latin: 'Tört', ru: 'Четыре', en: 'Four', example: 'Үстелде төрт кітап жатыр.', exampleLatin: 'Üstelde tört kıtap jatyr.' },
+  { category: 'numbers', cyrillic: 'Он', latin: 'On', ru: 'Десять', en: 'Ten', example: 'Мен он жаңа сөз үйрендім.', exampleLatin: 'Men on jaña söz üirendım.' },
   { category: 'numbers', cyrillic: 'Бір, Екі, Үш', latin: 'Bır, Ekı, Üş', ru: 'Один, Два, Три', en: 'One, Two, Three', example: 'Бір, екі, үш — біз ойнауға дайынбыз!', exampleLatin: 'Bır, ekı, üş — bız oinauğa daiynbyz!' },
   { category: 'numbers', cyrillic: 'Жеті', latin: 'Jetı', ru: 'Семь', en: 'Seven', example: 'Аптада жеті күн бар.', exampleLatin: 'Aptada jetı kün bar.' },
   { category: 'numbers', cyrillic: 'Қызыл', latin: 'Qyzyl', ru: 'Красный', en: 'Red', example: 'Қызыл қызғалдақ көктемде гүлдейді.', exampleLatin: 'Qyzyl qyzğaldaq köktemde güldeidı.' },
@@ -140,6 +150,7 @@ const speakKazakh = (text: string) => {
 }
 
 const saveCurrentTabAsDeck = async () => {
+  if (savingDeck.value) return
   savingDeck.value = true
   savedDeckId.value = null
   try {
@@ -180,9 +191,9 @@ const saveCurrentTabAsDeck = async () => {
       description: `Сохранено из «Қазақ тілі орталығы» (${cards.length} карточек)`,
       language: 'kk',
       audience: 'student',
-      source_type: 'manual'
+      source_type: 'manual',
+      cards
     })
-    await addCardsBatch(deck.id, cards)
     savedDeckId.value = deck.id
   } catch (err: any) {
     alert('Ошибка сохранения колоды: ' + (err?.data?.detail || err?.message))

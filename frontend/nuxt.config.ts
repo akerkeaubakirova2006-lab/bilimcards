@@ -11,13 +11,13 @@ export default defineNuxtConfig({
     '@nuxtjs/i18n'
   ],
 
+  icon: {
+    serverBundle: { collections: ['heroicons'] }
+  },
+
   runtimeConfig: {
     // Private server-only (SSR inside Docker)
-    apiBaseInternal: process.env.NUXT_API_BASE_INTERNAL || 'http://backend:8000/api/v1',
-    public: {
-      // Public (browser) — always relative path proxied via Nginx on port 80
-      apiBase: process.env.NUXT_PUBLIC_API_BASE || '/api/v1'
-    }
+    apiBaseInternal: 'http://backend:8000/api/v1'
   },
 
   i18n: {

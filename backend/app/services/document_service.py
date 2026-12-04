@@ -29,7 +29,7 @@ class DocumentService:
             return "\n\n".join(text_content).strip()
         except Exception as e:
             logger.error(f"Error parsing PDF: {e}")
-            raise ValueError(f"Не удалось прочитать PDF-документ: {e}")
+            raise ValueError("Не удалось прочитать PDF-документ.") from e
 
     @staticmethod
     def extract_text_from_docx(file_bytes: bytes) -> str:
@@ -44,14 +44,14 @@ class DocumentService:
             return "\n\n".join(parts).strip()
         except Exception as e:
             logger.error(f"Error parsing DOCX: {e}")
-            raise ValueError(f"Не удалось прочитать Word-документ: {e}")
+            raise ValueError("Не удалось прочитать Word-документ.") from e
 
     @classmethod
     def extract_text(cls, filename: str, file_bytes: bytes) -> str:
         ext = filename.lower().split(".")[-1] if "." in filename else ""
         if ext == "pdf":
             return cls.extract_text_from_pdf(file_bytes)
-        elif ext in ["docx", "doc"]:
+        elif ext == "docx":
             return cls.extract_text_from_docx(file_bytes)
         elif ext in ["txt", "md"]:
             return file_bytes.decode("utf-8", errors="ignore").strip()

@@ -21,7 +21,7 @@ get_password_hash = hash_password
 
 
 def verify_password(plain: str, hashed: str) -> bool:
-    return pwd_context.verify(plain, hashed)
+    return hashed != "!" and pwd_context.verify(plain, hashed)
 
 
 # ── JWT helpers ──────────────────────────────────────────

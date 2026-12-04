@@ -27,18 +27,15 @@ class KidsRewardRequest(BaseModel):
     city: str = "Алматы"
 
 
-async def _get_due_cards_for_user(db: AsyncSession, user: User) -> List[Card]:
-    """Compute exact list of cards currently due for review across user's decks."""
-    decks_res = await db.execute(select(Deck.id).where(Deck.user_id == user.id))
-    deck_ids = list(decks_res.scalars().all())
-    if not deck_ids:
-        return []
-
-    cards_res = await db.execute(
-        select(Card)
-        .where(Card.deck_id.in_(deck_ids))
-        .order_by(Card.deck_id, Card.position.asc(), Card.created_at.asc())
-    )
+async def _get_due_cards_for_user(
+    db: AsyncSession, user: User, deck_id: UUID | None = None
+) -> List[Card]:
+    query = select(Card).join(Deck)
+    if deck_id is None:
+        query = query.where(Deck.user_id == user.id)
+    else:
+        query = query.where(Deck.id == deck_id)
+    cards_res = await db.execute(query.order_by(Card.deck_id, Card.position, Card.created_at, Card.id))
     all_cards = list(cards_res.scalars().all())
     if not all_cards:
         return []
@@ -129,11 +126,15 @@ async def review_card(
     current_user: User = Depends(get_workspace_user),
     db: AsyncSession = Depends(get_db),
 ):
-    card_res = await db.execute(select(Card).where(Card.id == review_in.card_id))
+    card_res = await db.execute(select(Card).join(Deck).where(
+        Card.id == review_in.card_id, (Deck.user_id == current_user.id) | Deck.is_public
+    ))
     card = card_res.scalars().first()
     if not card:
         raise HTTPException(status_code=404, detail="Card not found")
 
+    # Serialize XP, session and streak updates for the same learner.
+    await db.refresh(current_user, with_for_update=True)
     last_review_res = await db.execute(
         select(ReviewLog)
         .where(ReviewLog.card_id == card.id, ReviewLog.user_id == current_user.id)
@@ -223,10 +224,8 @@ async def get_due_cards(
     if deck.user_id != current_user.id and not deck.is_public:
         raise HTTPException(status_code=403, detail="Access denied")
 
-    cards_res = await db.execute(
-        select(Card).where(Card.deck_id == deck_id).order_by(Card.position.asc(), Card.created_at.asc())
-    )
-    return cards_res.scalars().all()
+    return await _get_due_cards_for_user(db, current_user, deck_id)
+
 
 
 @router.get("/stats", response_model=StudyStatsResponse)
@@ -269,6 +268,7 @@ async def award_kids_xp(
     current_user: User = Depends(get_workspace_user),
     db: AsyncSession = Depends(get_db),
 ):
+    await db.refresh(current_user, with_for_update=True)
     gained = max(5, min(100, payload.xp))
     current_user.xp = (current_user.xp or 0) + gained
     current_user.level = max(1, (current_user.xp // 100) + 1)
